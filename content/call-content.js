@@ -13,7 +13,10 @@
   let peers = new Set();
   let commandGeneration = 0;
 
-  // ---- 消息桥：call-inject.js -> background.js ----
+  // ---- 私有隔离通道：通过一次性 MessageChannel 与 MAIN-world 建立点对点管道，脱离公开 window.postMessage ----
+  const bridgeChannel = new MessageChannel();
+  const bridgePort = bridgeChannel.port1;
+
   function safeSendBg(msg) {
     try {
       if (!chrome.runtime?.id) return Promise.resolve(null);
@@ -24,19 +27,15 @@
   }
 
   function toInject(type, data, sessionOverride) {
-    window.postMessage(
-      {
-        type: PREFIX + type,
-        direction: "to-page",
-        session: sessionOverride !== undefined ? sessionOverride : activeSession,
-        data: data || {}
-      },
-      location.origin
-    );
+    bridgePort.postMessage({
+      type: PREFIX + type,
+      direction: "to-page",
+      session: sessionOverride !== undefined ? sessionOverride : activeSession,
+      data: data || {}
+    });
   }
 
-  window.addEventListener("message", event => {
-    if (event.source !== window || event.origin !== location.origin) return;
+  bridgePort.onmessage = event => {
     const payload = event.data;
     if (!payload || payload.direction !== "from-page" || typeof payload.type !== "string" || !payload.type.startsWith(PREFIX)) {
       return;
@@ -94,7 +93,11 @@
         }
         break;
     }
-  });
+  };
+  if (typeof bridgePort.start === "function") {
+    bridgePort.start();
+  }
+  window.postMessage({ type: PREFIX + "INIT_PORT" }, location.origin, [bridgeChannel.port2]);
 
   // ---- 高性能可见性检查（优先原生 C++ checkVisibility，避免频繁 offsetParent 强制重排） ----
   function isElementVisible(el) {

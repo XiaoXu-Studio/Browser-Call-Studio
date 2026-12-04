@@ -6,7 +6,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const os = require("node:os");
 const allowlist = require("../scripts/files.cjs");
-const { build, parseAndVerifyZip } = require("../scripts/build.cjs");
+const { build, createDeterministicZip, parseAndVerifyZip } = require("../scripts/build.cjs");
 const { validateArchiveEntries } = require("../scripts/package-safety.cjs");
 
 const ROOT = path.resolve(__dirname, "..");
@@ -59,6 +59,21 @@ test("validateArchiveEntries rejects path traversal, backslashes, duplicates, an
   ]) {
     assert.throws(() => validateArchiveEntries(malicious));
   }
+});
+
+test("[AppSec Fix 3] parseAndVerifyZip rejects oversized decompression bombs and corrupted header offsets", () => {
+  const validZip = createDeterministicZip([{ name: "manifest.json", data: Buffer.from("{}") }]);
+  // 篡改中央目录声明的未压缩大小为 32MB（超过 16MB 单文件安全阈值）
+  const tamperedSize = Buffer.from(validZip);
+  const eocdOffset = tamperedSize.length - 22;
+  const centralOffset = tamperedSize.readUInt32LE(eocdOffset + 16);
+  tamperedSize.writeUInt32LE(32 * 1024 * 1024, centralOffset + 24);
+  assert.throws(() => parseAndVerifyZip(tamperedSize), /exceeds max size/i);
+
+  // 篡改本地文件头偏移越界
+  const tamperedOffset = Buffer.from(validZip);
+  tamperedOffset.writeUInt32LE(999999, centralOffset + 42);
+  assert.throws(() => parseAndVerifyZip(tamperedOffset), /out of bounds/i);
 });
 
 test("build refuses symlinked output directory and unexpected foreign files in dist", t => {

@@ -3,5 +3,13 @@ dist/
 release/
 test-results/
 *.log
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.crx
 .DS_Store
 Thumbs.db

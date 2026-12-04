@@ -84,11 +84,16 @@
     receivedStream = null;
   }
 
+  let bridgePort = null;
+
   function postToContent(type, data) {
-    window.postMessage(
-      { type: PREFIX + type, direction: "from-page", session, data: data || {} },
-      location.origin
-    );
+    if (!bridgePort) return;
+    bridgePort.postMessage({
+      type: PREFIX + type,
+      direction: "from-page",
+      session,
+      data: data || {}
+    });
   }
 
   function cloneForDelivery(stream) {
@@ -402,10 +407,29 @@
     }
   }
 
-  window.addEventListener("message", event => {
+  // 一次性捕获阶段握手：在 document_start 阶段接收 ISOLATED 脚本移交的私有 MessagePort 后立即永久注销 window 监听
+  // 彻底杜绝页面脚本伪造 STOP_SHARING / SET_ROLE 指令，并防止 SDP/ICE 候选在公开 window.postMessage 上泄露
+  function onInitPort(event) {
+    if (bridgePort) return;
     if (event.source !== window || event.origin !== location.origin) return;
     const msg = event.data;
-    if (!msg || msg.direction !== "to-page" || typeof msg.type !== "string" || !msg.type.startsWith(PREFIX)) return;
-    handleCommand(msg).catch(noop);
-  });
+    if (!msg || msg.type !== PREFIX + "INIT_PORT" || !event.ports || !event.ports[0]) return;
+    if (typeof event.stopImmediatePropagation === "function") {
+      event.stopImmediatePropagation();
+    }
+    window.removeEventListener("message", onInitPort, true);
+    bridgePort = event.ports[0];
+    bridgePort.onmessage = portEvent => {
+      const payload = portEvent.data;
+      if (!payload || payload.direction !== "to-page" || typeof payload.type !== "string" || !payload.type.startsWith(PREFIX)) {
+        return;
+      }
+      handleCommand(payload).catch(noop);
+    };
+    if (typeof bridgePort.start === "function") {
+      bridgePort.start();
+    }
+  }
+
+  window.addEventListener("message", onInitPort, true);
 })();

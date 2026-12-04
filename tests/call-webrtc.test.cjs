@@ -120,11 +120,16 @@ function createInjectWorld() {
 
   const windowObj = {
     location: { origin: "https://www.messenger.com" },
-    addEventListener(type, fn) {
-      if (type === "message") messageListeners.push(fn);
+    addEventListener(type, fn, capture) {
+      if (type === "message") messageListeners.push({ fn, capture: Boolean(capture) });
+    },
+    removeEventListener(type, fn, capture) {
+      if (type !== "message") return;
+      const idx = messageListeners.findIndex(x => x.fn === fn && x.capture === Boolean(capture));
+      if (idx >= 0) messageListeners.splice(idx, 1);
     },
     postMessage(msg, targetOrigin) {
-      outMessages.push({ msg, targetOrigin });
+      outMessages.push({ msg, targetOrigin, channel: "window" });
     }
   };
 
@@ -150,18 +155,40 @@ function createInjectWorld() {
 
   vm.runInContext(injectSource, ctx);
 
+  // 执行一次性私有 MessageChannel 握手（模拟 call-content.js document_start 绑定）
+  const { MessageChannel } = require("node:worker_threads");
+  const channel = new MessageChannel();
+  const contentPort = channel.port1;
+  contentPort.on("message", data => {
+    outMessages.push({ msg: data, channel: "port" });
+  });
+  let stoppedImmediate = false;
+  const initEvent = {
+    source: windowObj,
+    origin: "https://www.messenger.com",
+    data: { type: "BCS_INIT_PORT" },
+    ports: [channel.port2],
+    stopImmediatePropagation() { stoppedImmediate = true; }
+  };
+  for (const item of [...messageListeners]) {
+    item.fn(initEvent);
+    if (stoppedImmediate) break;
+  }
+
   async function sendToPage(type, session, data = {}) {
-    const event = {
-      source: windowObj,
-      origin: "https://www.messenger.com",
-      data: { type: "BCS_" + type, direction: "to-page", session, data }
-    };
-    for (const fn of messageListeners) fn(event);
-    await new Promise(r => setImmediate(r));
+    contentPort.postMessage({ type: "BCS_" + type, direction: "to-page", session, data });
+    await new Promise(r => setTimeout(r, 5));
   }
 
   return {
     ctx,
+    windowObj,
+    messageListeners,
+    contentPort,
+    closePorts() {
+      contentPort.close();
+      channel.port2.close();
+    },
     navigator,
     MockTrack,
     MockStream,
@@ -173,15 +200,17 @@ function createInjectWorld() {
   };
 }
 
-test("unconfigured adapter delegates directly to native getDisplayMedia", async () => {
+test("unconfigured adapter delegates directly to native getDisplayMedia", async t => {
   const w = createInjectWorld();
+  t.after(() => w.closePorts());
   const s = await w.navigator.mediaDevices.getDisplayMedia({ video: true });
   assert.equal(w.pickerCalls, 1);
   assert.equal(s.active, true);
 });
 
-test("[100x Event-Driven] receiver resolves getDisplayMedia in <10ms upon ontrack without 200ms polling", async () => {
+test("[100x Event-Driven] receiver resolves getDisplayMedia in <35ms upon ontrack without 200ms polling", async t => {
   const w = createInjectWorld();
+  t.after(() => w.closePorts());
   await w.sendToPage("SET_ROLE", "sess-1", { role: "receiver", peers: [10] });
 
   const t0 = performance.now();
@@ -198,6 +227,7 @@ test("[100x Event-Driven] receiver resolves getDisplayMedia in <10ms upon ontrac
 
   const delivered = await pendingDisplay;
   const elapsed = performance.now() - t0;
+  await new Promise(r => setTimeout(r, 5));
 
   assert.ok(elapsed < 35, `Expected sub-35ms event-driven delivery, got ${elapsed.toFixed(2)}ms`);
   assert.equal(delivered.getVideoTracks().length, 1);
@@ -205,8 +235,10 @@ test("[100x Event-Driven] receiver resolves getDisplayMedia in <10ms upon ontrac
   assert.ok(w.outMessages.some(m => m.msg.type === "BCS_RECEIVER_SHARE_CONSUMED"));
 });
 
-test("[BugFix M3] multi-track screen + system audio share preserves both video and audio tracks", async () => {
+test("[BugFix M3] multi-track screen + system audio share preserves both video and audio tracks", async t => {
   const src = createInjectWorld();
+  const rx = createInjectWorld();
+  t.after(() => { src.closePorts(); rx.closePorts(); });
   src.setCapturedTracks(() => [
     new src.MockTrack("video", "src-v"),
     new src.MockTrack("audio", "src-a")
@@ -221,7 +253,6 @@ test("[BugFix M3] multi-track screen + system audio share preserves both video a
   assert.equal(offerOut.msg.data.signal.expectedTracks, 2);
 
   // 接收端接收双轨
-  const rx = createInjectWorld();
   await rx.sendToPage("SET_ROLE", "sess-av", { role: "receiver", peers: [11] });
   await rx.sendToPage("HANDLE_SIGNAL", "sess-av", {
     fromTabId: 11,
@@ -230,10 +261,12 @@ test("[BugFix M3] multi-track screen + system audio share preserves both video a
 
   const rxPc = rx.createdPcs[0];
   rxPc.ontrack({ track: new rx.MockTrack("video", "v-in"), streams: [] });
+  await new Promise(r => setTimeout(r, 5));
   // 此时只有 1 条轨，尚未达到 expectedTracks=2，不应提前标记就绪丢掉第 2 条音轨
   assert.equal(rx.outMessages.some(m => m.msg.type === "BCS_RECEIVER_STREAM_READY"), false);
 
   rxPc.ontrack({ track: new rx.MockTrack("audio", "a-in"), streams: [] });
+  await new Promise(r => setTimeout(r, 5));
   assert.equal(rx.outMessages.some(m => m.msg.type === "BCS_RECEIVER_STREAM_READY"), true);
 
   const rxDelivered = await rx.navigator.mediaDevices.getDisplayMedia({ video: true });
@@ -241,16 +274,25 @@ test("[BugFix M3] multi-track screen + system audio share preserves both video a
   assert.equal(rxDelivered.getAudioTracks().length, 1);
 });
 
-test("[BugFix M8] forced STOP_SHARING cleans up streams and PCs even when session token is null/desynced", async () => {
+test("[BugFix M8 & AppSec Fix 1] private MessagePort isolates signaling and blocks forged window.postMessage attacks", async t => {
   const w = createInjectWorld();
+  t.after(() => w.closePorts());
+
+  // 握手完成后公开 window 上不再保留任何监听器
+  assert.equal(w.messageListeners.length, 0);
+
   await w.sendToPage("SET_ROLE", "sess-live", { role: "source", peers: [2] });
   const delivered = await w.navigator.mediaDevices.getDisplayMedia({ video: true });
   await w.sendToPage("CREATE_OFFER", "sess-live", { targetTabId: 2 });
 
+  // SDP/ICE 消息仅走私有 MessagePort，绝不流经公开 window.postMessage
+  assert.equal(w.outMessages.some(m => m.channel === "window"), false);
+  assert.equal(w.outMessages.some(m => m.channel === "port" && m.msg.type === "BCS_SIGNAL_OUT"), true);
+
   assert.equal(delivered.active, true);
   assert.equal(w.createdPcs[0].closed, false);
 
-  // 模拟 Service Worker 重启后 content.js activeSession 为 null 发送 force STOP_SHARING
+  // 通过合法隔离通道发送 force STOP_SHARING 可正常清理
   await w.sendToPage("STOP_SHARING", null, { force: true });
 
   assert.equal(delivered.active, false);

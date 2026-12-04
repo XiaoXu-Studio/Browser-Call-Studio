@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "全能通话与拉线助手",
   "short_name": "通话拉线助手",
-  "version": "3.0.0",
+  "version": "3.0.1",
   "description": "二合一旗舰版：网页麦克风远端回声抑制拉线 + Messenger/Facebook 多群屏幕同步共享与批量摄像头控制。",
   "minimum_chrome_version": "151",
   "permissions": [
@@ -33,6 +33,9 @@
   "background": {
     "service_worker": "background.js"
   },
+  "content_security_policy": {
+    "extension_pages": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+  },
   "content_scripts": [
     {
       "matches": [
@@ -54,7 +57,7 @@
         "core/security.js",
         "content/call-content.js"
       ],
-      "run_at": "document_idle"
+      "run_at": "document_start"
     }
   ]
 }

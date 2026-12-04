@@ -83,7 +83,7 @@
       enabled = true,
       presetId = "line-in",
       siteExcluded = false,
-      version = "3.0.0"
+      version = "3.0.1"
     } = options || {};
     const preset = getPreset(presetId);
     const frames = (Array.isArray(rawResults) ? rawResults : [])

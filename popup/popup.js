@@ -163,7 +163,7 @@
 
     shareActiveCard.hidden = true;
     shareIdleCard.hidden = false;
-    callList.innerHTML = "";
+    callList.replaceChildren();
 
     if (callTabs.length === 0) {
       callCountDesc.textContent = "未发现正在通话的窗口";
@@ -494,55 +494,76 @@
     btnReloadPage.textContent = "🔄 立即刷新当前网页使其生效";
   });
 
-  // ---- 诊断与工具页签 ----
-  function escapeHtml(value) {
-    return String(value ?? "")
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;")
-      .replace(/'/g, "&#039;");
+  // ---- 诊断与工具页签（纯安全 DOM 节点渲染，零 HTML 拼接汇点，物理免疫 DOM XSS） ----
+  function makeDiagRow(label, valueText, valueClass = "", isStrong = false) {
+    const row = document.createElement("div");
+    row.className = "diag-row";
+    const left = document.createElement("span");
+    left.textContent = label;
+    const right = document.createElement(isStrong ? "strong" : "span");
+    if (valueClass) right.className = valueClass;
+    right.textContent = String(valueText ?? "");
+    row.append(left, right);
+    return row;
+  }
+
+  function makeDiagTitle(text) {
+    const el = document.createElement("div");
+    el.className = "diag-sec-title";
+    el.textContent = text;
+    return el;
   }
 
   function renderDiagReport(data) {
+    diagOutput.replaceChildren();
     if (!data || !data.ok) {
-      diagOutput.innerHTML = '<div class="t-bad">读取诊断信息失败，请重试。</div>';
+      const errDiv = document.createElement("div");
+      errDiv.className = "t-bad";
+      errDiv.textContent = "读取诊断信息失败，请重试。";
+      diagOutput.appendChild(errDiv);
       return;
     }
+
     const preset = audioPresets.getPreset(data.audio?.presetId);
     const tabs = data.tabs || [];
     const okScripts = tabs.filter(t => t.injected).length;
     const errTabs = tabs.filter(t => t.error).length;
 
-    const lines = [
-      `<div class="diag-row"><span>插件版本</span><strong>v${escapeHtml(data.version)}</strong></div>`,
-      `<div class="diag-row"><span>音频拉线总开关</span><span class="${data.audio?.enabled ? "t-ok" : "t-warn"}">${data.audio?.enabled ? "已开启" : "已关闭"}</span></div>`,
-      `<div class="diag-row"><span>当前音频模式</span><span>${escapeHtml(preset.label)}</span></div>`,
-      `<div class="diag-row"><span>当前网页检测</span><span>${escapeHtml(data.audio?.currentPage?.text || "-")}</span></div>`,
-      `<div class="diag-row"><span>例外暂停网站数</span><span>${escapeHtml(data.audio?.excludedCount || 0)} 个</span></div>`,
-      `<div class="diag-sec-title">多群屏幕共享状态</div>`,
-      `<div class="diag-row"><span>共享运行状态</span><span class="${data.sharing?.active ? "t-ok" : ""}">${data.sharing?.active ? "正在共享中" : "待命中"}</span></div>`,
-      `<div class="diag-row"><span>检测到的群组通话</span><span>${escapeHtml(data.sharing?.callTabCount || 0)} 个</span></div>`,
-      `<div class="diag-row"><span>通话脚本响应正常</span><span class="${okScripts === tabs.length ? "t-ok" : "t-warn"}">${okScripts}/${tabs.length}</span></div>`,
-      `<div class="diag-row"><span>异常窗口数</span><span class="${errTabs > 0 ? "t-bad" : "t-ok"}">${errTabs} 个</span></div>`
-    ];
+    const frag = document.createDocumentFragment();
+    frag.append(
+      makeDiagRow("插件版本", `v${data.version || ""}`, "", true),
+      makeDiagRow("音频拉线总开关", data.audio?.enabled ? "已开启" : "已关闭", data.audio?.enabled ? "t-ok" : "t-warn"),
+      makeDiagRow("当前音频模式", preset.label),
+      makeDiagRow("当前网页检测", data.audio?.currentPage?.text || "-"),
+      makeDiagRow("例外暂停网站数", `${data.audio?.excludedCount || 0} 个`),
+      makeDiagTitle("多群屏幕共享状态"),
+      makeDiagRow("共享运行状态", data.sharing?.active ? "正在共享中" : "待命中", data.sharing?.active ? "t-ok" : ""),
+      makeDiagRow("检测到的群组通话", `${data.sharing?.callTabCount || 0} 个`),
+      makeDiagRow("通话脚本响应正常", `${okScripts}/${tabs.length}`, okScripts === tabs.length ? "t-ok" : "t-warn"),
+      makeDiagRow("异常窗口数", `${errTabs} 个`, errTabs > 0 ? "t-bad" : "t-ok")
+    );
 
     if (tabs.length > 0) {
-      lines.push('<div class="diag-sec-title">各通话窗口明细</div>');
+      frag.appendChild(makeDiagTitle("各通话窗口明细"));
       for (const t of tabs) {
         const roleLabel = t.role === "source" ? "主源" : t.role === "receiver" ? "接收" : "待命";
-        const statusHtml = t.error
-          ? `<span class="t-bad">${escapeHtml(t.error)}</span>`
-          : t.consumed
-            ? '<span class="t-ok">画面已同步</span>'
-            : t.injected
-              ? `<span class="t-ok">正常 · 镜头${t.cameraOn ? "开" : "关"}</span>`
-              : '<span class="t-warn">等待唤醒</span>';
-        lines.push(`<div class="diag-row"><span>窗口 #${escapeHtml(t.tabId)} (${roleLabel})</span>${statusHtml}</div>`);
+        let statusText = "等待唤醒";
+        let statusCls = "t-warn";
+        if (t.error) {
+          statusText = String(t.error);
+          statusCls = "t-bad";
+        } else if (t.consumed) {
+          statusText = "画面已同步";
+          statusCls = "t-ok";
+        } else if (t.injected) {
+          statusText = `正常 · 镜头${t.cameraOn ? "开" : "关"}`;
+          statusCls = "t-ok";
+        }
+        frag.appendChild(makeDiagRow(`窗口 #${t.tabId} (${roleLabel})`, statusText, statusCls));
       }
     }
 
-    diagOutput.innerHTML = lines.join("");
+    diagOutput.appendChild(frag);
   }
 
   btnRunDiag.addEventListener("click", async () => {

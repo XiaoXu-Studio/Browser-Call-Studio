@@ -112,19 +112,29 @@ function createDeterministicZip(entries) {
   return Buffer.concat([...localChunks, centralDirBuf, eocd]);
 }
 
-// 解析 ZIP 中央目录条目列表并验证数据完整性
+// 解析 ZIP 中央目录条目列表并验证数据完整性（含偏移越界与 Zip Bomb 解压炸弹上限保护）
+const MAX_SINGLE_ENTRY_BYTES = 16 * 1024 * 1024; // 16 MB
+const MAX_TOTAL_ARCHIVE_BYTES = 64 * 1024 * 1024; // 64 MB
+const MAX_ZIP_ENTRIES = 256;
+
 function parseAndVerifyZip(zipBuf) {
-  assert.ok(Buffer.isBuffer(zipBuf) && zipBuf.length >= 22, "Invalid ZIP buffer");
+  assert.ok(Buffer.isBuffer(zipBuf) && zipBuf.length >= 22 && zipBuf.length <= MAX_TOTAL_ARCHIVE_BYTES, "Invalid ZIP buffer size");
   const eocdOffset = zipBuf.length - 22;
   assert.equal(zipBuf.readUInt32LE(eocdOffset), 0x06054b50, "Missing EOCD signature");
   const totalEntries = zipBuf.readUInt16LE(eocdOffset + 10);
   const centralSize = zipBuf.readUInt32LE(eocdOffset + 12);
   const centralOffset = zipBuf.readUInt32LE(eocdOffset + 16);
 
+  assert.ok(totalEntries <= MAX_ZIP_ENTRIES, `Too many ZIP entries: ${totalEntries}`);
+  assert.ok(centralOffset <= eocdOffset && centralOffset + centralSize <= eocdOffset, "Central directory out of bounds");
+
   const names = [];
   const extracted = new Map();
   let ptr = centralOffset;
+  let totalUncompressed = 0;
+
   for (let i = 0; i < totalEntries; i++) {
+    assert.ok(ptr + 46 <= eocdOffset, "Central header truncated");
     assert.equal(zipBuf.readUInt32LE(ptr), 0x02014b50, "Invalid central header");
     const method = zipBuf.readUInt16LE(ptr + 10);
     const expectedCrc = zipBuf.readUInt32LE(ptr + 16);
@@ -135,15 +145,27 @@ function parseAndVerifyZip(zipBuf) {
     const commentLen = zipBuf.readUInt16LE(ptr + 32);
     const localOffset = zipBuf.readUInt32LE(ptr + 42);
 
+    assert.ok(method === 0 || method === 8, `Unsupported compression method: ${method}`);
+    assert.ok(uncompSize <= MAX_SINGLE_ENTRY_BYTES, `ZIP entry exceeds max size: ${uncompSize}`);
+    totalUncompressed += uncompSize;
+    assert.ok(totalUncompressed <= MAX_TOTAL_ARCHIVE_BYTES, "Total uncompressed archive size exceeds safety limit");
+    assert.ok(ptr + 46 + nameLen + extraLen + commentLen <= eocdOffset, "Central directory entry out of bounds");
+
     const name = zipBuf.subarray(ptr + 46, ptr + 46 + nameLen).toString("utf8");
     names.push(name);
 
+    assert.ok(localOffset + 30 <= centralOffset, "Local header offset out of bounds");
     assert.equal(zipBuf.readUInt32LE(localOffset), 0x04034b50, "Invalid local header");
     const localNameLen = zipBuf.readUInt16LE(localOffset + 26);
     const localExtraLen = zipBuf.readUInt16LE(localOffset + 28);
     const dataStart = localOffset + 30 + localNameLen + localExtraLen;
+    assert.ok(dataStart + compSize <= centralOffset, "Compressed payload out of bounds");
+
     const compData = zipBuf.subarray(dataStart, dataStart + compSize);
-    const rawData = method === 8 ? zlib.inflateRawSync(compData) : Buffer.from(compData);
+    const rawData =
+      method === 8
+        ? zlib.inflateRawSync(compData, { maxOutputLength: MAX_SINGLE_ENTRY_BYTES })
+        : Buffer.from(compData);
     assert.equal(rawData.length, uncompSize, `Size mismatch for ${name}`);
     assert.equal(crc32(rawData), expectedCrc, `CRC32 mismatch for ${name}`);
     extracted.set(name, rawData);

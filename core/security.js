@@ -106,7 +106,7 @@
       .slice(0, 2048)
       .replace(/(?:https?|wss?):\/\/[^\s"'<>]+/gi, "[url]")
       .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "[email]")
-      .replace(/(?:gh[pousr]_[\w]+|github_pat_[\w]+|eyJ[\w-]+\.[\w-]+\.[\w-]+|EAAC[\w]+|Bearer\s+[\w.-]+)/gi, "[token]")
+      .replace(/(?:gh[pousr]_[\w]+|github_pat_[\w]+|eyJ[\w-]+\.[\w-]+\.[\w-]+|EAAC[\w]+|(?:AKIA|ASIA)[0-9A-Z]{16}|AIza[0-9A-Za-z\-_]{35}|Bearer\s+[\w.-]+)/gi, "[token]")
       .replace(/[\u0000-\u001f\u007f]/g, " ");
   }
 
