@@ -462,21 +462,21 @@
       :host { all: initial; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; }
       .dock {
         display: flex; flex-direction: column; align-items: center; gap: 8px;
-        padding: 8px 7px; border-radius: 22px;
-        background: rgba(15, 23, 42, 0.78);
+        padding: 9px 8px; border-radius: 22px;
+        background: rgba(255, 255, 255, 0.92);
         backdrop-filter: blur(14px) saturate(160%);
         -webkit-backdrop-filter: blur(14px) saturate(160%);
-        border: 1px solid rgba(255, 255, 255, 0.16);
-        box-shadow: 0 12px 28px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+        border: 1px solid rgba(59, 130, 246, 0.22);
+        box-shadow: 0 10px 26px rgba(15, 23, 42, 0.16), 0 2px 6px rgba(37, 99, 235, 0.1);
         user-select: none;
       }
       .grip {
-        width: 20px; height: 5px; border-radius: 99px;
-        background: rgba(255, 255, 255, 0.28);
+        width: 22px; height: 5px; border-radius: 99px;
+        background: #cbd5e1;
         cursor: grab; margin: 1px 0 2px;
         transition: background 0.15s;
       }
-      .grip:hover { background: rgba(255, 255, 255, 0.55); }
+      .grip:hover { background: #94a3b8; }
       .grip:active { cursor: grabbing; }
       .btn {
         position: relative;
@@ -486,50 +486,50 @@
         transition: transform 0.16s cubic-bezier(0.2, 0.8, 0.2, 1), filter 0.16s, box-shadow 0.2s;
         outline: none;
       }
-      .btn:hover:not(:disabled) { transform: scale(1.08); filter: brightness(1.08); }
+      .btn:hover:not(:disabled) { transform: scale(1.08); filter: brightness(1.06); }
       .btn:active:not(:disabled) { transform: scale(0.95); }
-      .btn:disabled { opacity: 0.52; cursor: wait; }
+      .btn:disabled { opacity: 0.55; cursor: wait; }
       .btn-share {
-        background: linear-gradient(135deg, #2563eb, #0ea5e9);
-        box-shadow: 0 4px 12px rgba(14, 165, 233, 0.42);
+        background: linear-gradient(135deg, #3b82f6, #0ea5e9);
+        box-shadow: 0 4px 12px rgba(14, 165, 233, 0.35);
       }
       .btn-share.active {
-        background: linear-gradient(135deg, #ef4444, #dc2626);
-        box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.28), 0 4px 12px rgba(239, 68, 68, 0.45);
+        background: linear-gradient(135deg, #fb7185, #e11d48);
+        box-shadow: 0 0 0 3px rgba(244, 63, 94, 0.22), 0 4px 12px rgba(225, 29, 72, 0.36);
       }
       .btn-cam {
-        background: linear-gradient(135deg, #10b981, #059669);
-        box-shadow: 0 4px 12px rgba(16, 185, 129, 0.36);
+        background: linear-gradient(135deg, #10b981, #14b8a6);
+        box-shadow: 0 4px 12px rgba(16, 185, 129, 0.32);
       }
       .btn-cam.cam-on {
-        background: linear-gradient(135deg, #f59e0b, #ea580c);
-        box-shadow: 0 4px 12px rgba(234, 88, 12, 0.38);
+        background: linear-gradient(135deg, #f59e0b, #f97316);
+        box-shadow: 0 4px 12px rgba(249, 115, 22, 0.32);
       }
       .btn[data-tip]::after {
         content: attr(data-tip);
-        position: absolute; right: 48px; top: 50%; transform: translateY(-50%) translateX(4px);
+        position: absolute; right: 50px; top: 50%; transform: translateY(-50%) translateX(4px);
         white-space: nowrap; pointer-events: none; opacity: 0;
-        padding: 5px 10px; border-radius: 8px;
-        font-size: 12px; font-weight: 600; color: #f8fafc;
-        background: rgba(15, 23, 42, 0.94);
-        border: 1px solid rgba(255, 255, 255, 0.14);
-        box-shadow: 0 6px 16px rgba(0, 0, 0, 0.28);
+        padding: 6px 11px; border-radius: 8px;
+        font-size: 12px; font-weight: 700; color: #1e293b;
+        background: #ffffff;
+        border: 1px solid #dbe6f7;
+        box-shadow: 0 6px 18px rgba(15, 23, 42, 0.14);
         transition: opacity 0.15s, transform 0.15s;
       }
       .btn:hover::after { opacity: 1; transform: translateY(-50%) translateX(0); }
       .toast {
-        position: absolute; right: 56px; top: 50%; transform: translateY(-50%) scale(0.95);
-        min-width: 150px; max-width: 240px; padding: 8px 12px; border-radius: 10px;
-        font-size: 12px; line-height: 1.45; font-weight: 600; color: #fff;
-        background: rgba(15, 23, 42, 0.95);
-        border: 1px solid rgba(255, 255, 255, 0.16);
-        box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+        position: absolute; right: 58px; top: 50%; transform: translateY(-50%) scale(0.95);
+        min-width: 155px; max-width: 245px; padding: 8px 12px; border-radius: 10px;
+        font-size: 12px; line-height: 1.45; font-weight: 700; color: #1e293b;
+        background: #ffffff;
+        border: 1px solid #cbdcf7;
+        box-shadow: 0 10px 24px rgba(15, 23, 42, 0.16);
         opacity: 0; pointer-events: none;
         transition: opacity 0.18s, transform 0.18s;
       }
       .toast.visible { opacity: 1; transform: translateY(-50%) scale(1); }
-      .toast[data-tone="error"] { border-color: rgba(248, 113, 113, 0.6); color: #fecaca; }
-      .toast[data-tone="ok"] { border-color: rgba(52, 211, 153, 0.6); color: #d1fae5; }
+      .toast[data-tone="error"] { border-color: #fda4af; background: #fff1f2; color: #be123c; }
+      .toast[data-tone="ok"] { border-color: #6ee7b7; background: #ecfdf5; color: #047857; }
     `;
 
     const dock = document.createElement("div");

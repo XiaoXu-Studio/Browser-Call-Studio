@@ -43,7 +43,7 @@ function createBackgroundHarness(sharedStorage = { local: {}, session: {} }) {
     runtime: {
       id: "bcs-test-ext",
       getURL: p => `chrome-extension://bcs-test-ext/${p}`,
-      getManifest: () => ({ version: "3.0.1" }),
+      getManifest: () => ({ version: "3.0.2" }),
       getPlatformInfo: cb => cb && cb({}),
       sendMessage: async () => ({}),
       onInstalled: { addListener() {} },

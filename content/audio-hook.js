@@ -7,7 +7,7 @@
 // 4. 跨 Realm getSettings 安全回退与非布尔/非对象真值约束标准化
 (() => {
   "use strict";
-  const VERSION = "3.0.1";
+  const VERSION = "3.0.2";
   const WRAPPED_KEY = Symbol.for("byUSXiaoxu.callStudio.audioWrapped.v3");
   const DIAG_KEY = Symbol.for("byUSXiaoxu.callStudio.audioDiagnostic");
   const PRESET_KEY = Symbol.for("byUSXiaoxu.callStudio.audioPreset");

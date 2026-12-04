@@ -1,6 +1,6 @@
 {
   "name": "browser-call-studio",
-  "version": "3.0.1",
+  "version": "3.0.2",
   "private": true,
   "description": "全能通话与拉线助手：网页麦克风远端回声抑制拉线 + Messenger/Facebook 多群屏幕同步共享与批量摄像头控制",
   "engines": {
