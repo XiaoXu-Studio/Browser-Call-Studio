@@ -1,0 +1,17 @@
+{
+  "name": "browser-call-studio",
+  "version": "3.0.0",
+  "private": true,
+  "description": "全能通话与拉线助手：网页麦克风远端回声抑制拉线 + Messenger/Facebook 多群屏幕同步共享与批量摄像头控制",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "icons": "node scripts/generate-icons.cjs",
+    "test": "node --test tests/*.test.cjs",
+    "build": "node scripts/build.cjs",
+    "benchmark": "node scripts/benchmark.cjs",
+    "scan": "node scripts/scan-secrets.cjs",
+    "verify": "npm test && npm run build && npm run scan && npm run benchmark"
+  }
+}

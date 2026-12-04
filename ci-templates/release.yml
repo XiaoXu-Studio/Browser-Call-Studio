@@ -1,0 +1,51 @@
+name: Release Extension Package
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+
+jobs:
+  release:
+    name: Verify, Package & Publish Signed Release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout tag
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+
+      - name: Verify tests, zero vulnerabilities, and build deterministic ZIP
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm audit --audit-level=low
+          npm run verify
+
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: 'release/Browser-Call-Studio-${{ github.ref_name }}.zip'
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          ZIP_FILE="release/Browser-Call-Studio-${GITHUB_REF_NAME}.zip"
+          SHA_FILE="release/Browser-Call-Studio-${GITHUB_REF_NAME}.zip.sha256"
+          gh release create "${GITHUB_REF_NAME}" "${ZIP_FILE}" "${SHA_FILE}" \
+            --repo "${GITHUB_REPOSITORY}" \
+            --title "全能通话与拉线助手 ${GITHUB_REF_NAME}" \
+            --generate-notes

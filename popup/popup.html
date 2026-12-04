@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>全能通话与拉线助手</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <!-- 顶部品牌与实时双状态栏 -->
+  <header class="hero">
+    <div class="hero-top">
+      <div class="brand">
+        <img src="../icons/icon48.png" width="34" height="34" alt="" class="brand-icon">
+        <div>
+          <div class="brand-title-row">
+            <h1>全能通话与拉线助手</h1>
+            <span class="ver-pill" id="verText">v3.0.0</span>
+          </div>
+          <p class="brand-sub">多群同步共享 · 批量摄像头 · 网页拉线回声抑制</p>
+        </div>
+      </div>
+    </div>
+    <div class="status-strip">
+      <button type="button" class="mini-pill" id="pillAudio" data-goto="tabAudio">
+        <span class="dot" id="pillAudioDot"></span>
+        <span id="pillAudioText">拉线读取中…</span>
+      </button>
+      <button type="button" class="mini-pill" id="pillShare" data-goto="tabShare">
+        <span class="dot" id="pillShareDot"></span>
+        <span id="pillShareText">检测通话中…</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- 顶部三栏分段导航 -->
+  <nav class="seg-nav" role="tablist" aria-label="功能分区">
+    <button type="button" class="seg-btn active" role="tab" aria-selected="true" data-tab="tabShare">
+      <span>📺 多群共享</span>
+    </button>
+    <button type="button" class="seg-btn" role="tab" aria-selected="false" data-tab="tabAudio">
+      <span>🎙️ 音频拉线</span>
+    </button>
+    <button type="button" class="seg-btn" role="tab" aria-selected="false" data-tab="tabDiag">
+      <span>🧪 诊断工具</span>
+    </button>
+  </nav>
+
+  <!-- ==================== 页签 1：多群共享与摄像头 ==================== -->
+  <main class="tab-pane active" id="tabShare" role="tabpanel">
+    <!-- 状态 A：待命选择视图 -->
+    <section class="card" id="shareIdleCard">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">群组通话列表</h2>
+          <p class="card-desc" id="callCountDesc">正在扫描已打开的通话窗口…</p>
+        </div>
+        <div class="head-actions">
+          <button type="button" class="ghost-btn" id="btnSelectAll" title="全选或取消全选">全选</button>
+          <button type="button" class="ghost-btn" id="btnRefreshTabs" title="重新扫描通话窗口">🔄 刷新</button>
+        </div>
+      </div>
+
+      <ul class="call-list" id="callList"></ul>
+
+      <div class="empty-box" id="emptyCallBox" hidden>
+        <div class="empty-icon">💬</div>
+        <div class="empty-title">暂未检测到群组通话窗口</div>
+        <div class="empty-sub">请先在浏览器中打开 Messenger 或 Facebook 群组语音/视频通话，再点击右上角「刷新」。</div>
+      </div>
+
+      <div class="tip-banner" id="shareHintBox">
+        💡 点击后，标有 <strong>「★ 主画面」</strong> 的窗口会弹出屏幕选择框，选定后其余已勾选群组将自动同步同一画面。
+      </div>
+
+      <button type="button" class="primary-btn" id="btnStartShare" disabled>
+        ▶ 请先打开群组通话
+      </button>
+    </section>
+
+    <!-- 状态 B：正在共享中视图 -->
+    <section class="card sharing-hero-card" id="shareActiveCard" hidden>
+      <div class="pulse-ring">
+        <div class="pulse-core">📺</div>
+      </div>
+      <h2 class="sharing-headline">多群屏幕同步共享中</h2>
+      <p class="sharing-detail" id="sharingDetailText">正在向多个群组实时传输画面</p>
+      <button type="button" class="danger-btn" id="btnStopShare">
+        ⏹ 一键停止所有群共享
+      </button>
+    </section>
+
+    <!-- 摄像头批量控制卡片 -->
+    <section class="card">
+      <div class="card-head compact">
+        <div>
+          <h2 class="card-title">📷 摄像头批量控制</h2>
+          <p class="card-desc">一键同步开关通话窗口中的摄像头</p>
+        </div>
+        <label class="inline-check" title="勾选后仅对上方列表已勾选的通话生效">
+          <input type="checkbox" id="chkCamOnlySelected">
+          <span>仅勾选群</span>
+        </label>
+      </div>
+      <div class="dual-btns">
+        <button type="button" class="action-btn cam-on" id="btnCamAllOn">开启全部摄像头</button>
+        <button type="button" class="action-btn cam-off" id="btnCamAllOff">关闭全部摄像头</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== 页签 2：音频拉线设置 ==================== -->
+  <section class="tab-pane" id="tabAudio" role="tabpanel" hidden>
+    <!-- 主开关与当前页面状态卡片 -->
+    <div class="card">
+      <div class="switch-row">
+        <div>
+          <h2 class="card-title">网页麦克风拉线处理</h2>
+          <p class="card-desc" id="audioGlobalStateText">正在读取开关状态…</p>
+        </div>
+        <button type="button" id="btnAudioSwitch" class="ios-switch" role="switch" aria-checked="true" aria-label="网页麦克风拉线总开关">
+          <span class="ios-knob"></span>
+        </button>
+      </div>
+
+      <div class="status-box" id="audioPageBox" data-tone="neutral">
+        <div class="status-box-main">
+          <span class="status-dot"></span>
+          <strong id="audioPageTitle">正在检测当前网页…</strong>
+        </div>
+        <p class="status-box-hint" id="audioPageHint">切换开关或模式后，刷新通话网页即可生效。</p>
+        <button type="button" class="reload-btn" id="btnReloadPage" hidden>
+          🔄 立即刷新当前网页使其生效
+        </button>
+      </div>
+    </div>
+
+    <!-- 三大音频预设选择卡片 -->
+    <div class="card">
+      <div class="card-head compact">
+        <div>
+          <h2 class="card-title">音频处理模式</h2>
+          <p class="card-desc">根据你的声卡或使用场景选择</p>
+        </div>
+      </div>
+      <div class="preset-list" id="presetList">
+        <label class="preset-item" data-preset="line-in">
+          <input type="radio" name="audioPreset" value="line-in" checked>
+          <div class="preset-body">
+            <div class="preset-title-line">
+              <strong>专业拉线模式</strong>
+              <span class="tag tag-green">默认推荐</span>
+            </div>
+            <p>开启远端回声抑制 (remote-only)，关闭自动增益与降噪。专为 VoiceMeeter / 立体声混音接入通话设计。</p>
+          </div>
+        </label>
+
+        <label class="preset-item" data-preset="studio-raw">
+          <input type="radio" name="audioPreset" value="studio-raw">
+          <div class="preset-body">
+            <div class="preset-title-line">
+              <strong>纯净原声模式</strong>
+              <span class="tag tag-blue">高保真</span>
+            </div>
+            <p>关闭全部回声消除、增益与降噪。适合全程佩戴耳机 + 独立声卡内录或音乐传输。</p>
+          </div>
+        </label>
+
+        <label class="preset-item" data-preset="voice-clear">
+          <input type="radio" name="audioPreset" value="voice-clear">
+          <div class="preset-body">
+            <div class="preset-title-line">
+              <strong>人声清晰模式</strong>
+              <span class="tag tag-gray">普通麦</span>
+            </div>
+            <p>开启回声消除与环境降噪。适合不用混音器、直接用普通麦克风日常语音聊天。</p>
+          </div>
+        </label>
+      </div>
+    </div>
+
+    <!-- 当前网站单独暂停例外卡片 -->
+    <div class="card" id="siteRuleCard">
+      <div class="switch-row">
+        <div>
+          <h2 class="card-title">在此网站单独暂停拉线</h2>
+          <p class="card-desc" id="siteOriginText">当前非普通网页</p>
+        </div>
+        <button type="button" id="btnSiteExclude" class="ghost-pill-btn" disabled>
+          暂停此网站
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 页签 3：诊断与工具 ==================== -->
+  <section class="tab-pane" id="tabDiag" role="tabpanel" hidden>
+    <div class="card">
+      <div class="card-head compact">
+        <div>
+          <h2 class="card-title">全维度状态自检与日志</h2>
+          <p class="card-desc">不记录聊天内容、标题或账号隐私，所有导出自动脱敏</p>
+        </div>
+      </div>
+      <div class="diag-actions">
+        <button type="button" class="action-btn diag-primary" id="btnRunDiag">🔍 一键全面体检</button>
+        <button type="button" class="action-btn diag-secondary" id="btnExportDiag">📥 导出诊断报告</button>
+        <button type="button" class="ghost-btn" id="btnClearLogs" title="清空内存诊断记录">清空</button>
+      </div>
+      <div class="diag-output" id="diagOutput">
+        点击上方「一键全面体检」，可查看音频引擎与各个通话窗口的实时连接状态。
+      </div>
+    </div>
+  </section>
+
+  <!-- 底部非阻塞反馈轻提示 -->
+  <div class="toast-bar" id="toastBar" role="status" aria-live="polite"></div>
+
+  <script src="../core/audio-presets.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>
