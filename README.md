@@ -1,4 +1,4 @@
-# 全能通话与拉线助手 (Browser Call Studio)
+# 拉线小助手 (Browser Call Studio)
 
 > **二合一旗舰重构版 v3.0.0** —— 将原「浏览器拉线助手 (`Browser-Audio-Extension`)」与「通话共享助手 (`messenger-multi-share`)」深度整合为一套高性能、零第三方依赖、高颜值统一界面的浏览器扩展。
 

@@ -1,4 +1,4 @@
-// byUS小序 · 全能通话与拉线助手 (Browser Call Studio)
+// byUS小序 · 拉线小助手 (Browser Call Studio)
 // MAIN-world 多群屏幕共享媒体分发引擎 (零轮询事件驱动 + 音画多轨完整性保障)
 (function () {
   "use strict";

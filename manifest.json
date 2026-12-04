@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "全能通话与拉线助手",
-  "short_name": "通话拉线助手",
-  "version": "3.0.2",
+  "name": "拉线小助手",
+  "short_name": "拉线小助手",
+  "version": "3.0.3",
   "description": "二合一旗舰版：网页麦克风远端回声抑制拉线 + Messenger/Facebook 多群屏幕同步共享与批量摄像头控制。",
   "minimum_chrome_version": "151",
   "permissions": [
@@ -21,7 +21,7 @@
     "128": "icons/icon128.png"
   },
   "action": {
-    "default_title": "全能通话与拉线助手",
+    "default_title": "拉线小助手",
     "default_popup": "popup/popup.html",
     "default_icon": {
       "16": "icons/icon16.png",

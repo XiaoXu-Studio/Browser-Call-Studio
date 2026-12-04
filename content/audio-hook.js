@@ -1,4 +1,4 @@
-// byUS小序 · 全能通话与拉线助手 (Browser Call Studio)
+// byUS小序 · 拉线小助手 (Browser Call Studio)
 // 页面级 MAIN-world 麦克风音频采集拦截引擎 (document_start 同步零延迟挂载)
 // 修复原版漏洞：
 // 1. 混合流 MediaStream.prototype.clone 单轨血统追踪（不再因混有系统音轨而漏追踪麦克风轨）
@@ -7,7 +7,7 @@
 // 4. 跨 Realm getSettings 安全回退与非布尔/非对象真值约束标准化
 (() => {
   "use strict";
-  const VERSION = "3.0.2";
+  const VERSION = "3.0.3";
   const WRAPPED_KEY = Symbol.for("byUSXiaoxu.callStudio.audioWrapped.v3");
   const DIAG_KEY = Symbol.for("byUSXiaoxu.callStudio.audioDiagnostic");
   const PRESET_KEY = Symbol.for("byUSXiaoxu.callStudio.audioPreset");

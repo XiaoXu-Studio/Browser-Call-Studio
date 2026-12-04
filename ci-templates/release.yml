@@ -50,5 +50,5 @@ jobs:
           SHA_FILE="release/Browser-Call-Studio-${GITHUB_REF_NAME}.zip.sha256"
           gh release create -- "${GITHUB_REF_NAME}" "${ZIP_FILE}" "${SHA_FILE}" \
             --repo "${GITHUB_REPOSITORY}" \
-            --title "全能通话与拉线助手 ${GITHUB_REF_NAME}" \
+            --title "拉线小助手 ${GITHUB_REF_NAME}" \
             --generate-notes

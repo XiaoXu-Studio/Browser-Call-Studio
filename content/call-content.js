@@ -1,4 +1,4 @@
-// byUS小序 · 全能通话与拉线助手 (Browser Call Studio)
+// byUS小序 · 拉线小助手 (Browser Call Studio)
 // ISOLATED-world 通话页面控制桥 + 零轮询路由/DOM 观察器 + 高颜值可拖拽毛玻璃悬浮舱
 (function () {
   "use strict";

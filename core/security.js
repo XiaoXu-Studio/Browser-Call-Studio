@@ -1,4 +1,4 @@
-// byUS小序 · 全能通话与拉线助手 (Browser Call Studio)
+// byUS小序 · 拉线小助手 (Browser Call Studio)
 // 零信任输入校验、WebRTC 信令净化与隐私日志脱敏模块
 "use strict";
 

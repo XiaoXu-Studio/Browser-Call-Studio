@@ -1,4 +1,4 @@
-// byUS小序 · 全能通话与拉线助手 (Browser Call Studio)
+// byUS小序 · 拉线小助手 (Browser Call Studio)
 // 音频拉线预设、麦克风错误解释与多帧状态汇总引擎
 "use strict";
 
@@ -83,7 +83,7 @@
       enabled = true,
       presetId = "line-in",
       siteExcluded = false,
-      version = "3.0.2"
+      version = "3.0.3"
     } = options || {};
     const preset = getPreset(presetId);
     const frames = (Array.isArray(rawResults) ? rawResults : [])

@@ -1,4 +1,4 @@
-// byUS小序 · 全能通话与拉线助手 (Browser Call Studio)
+// byUS小序 · 拉线小助手 (Browser Call Studio)
 // MV3 统一后台调度中心：
 // 1. 网页麦克风拉线动态注册引擎（支持 3 种音频预设 + 单网站暂停例外 + 零冗余状态缓存）
 // 2. 多群屏幕共享与摄像头调度引擎（storage.session 防休眠持久化 + 全并行流水线 + 按需无感窗口自适应）
@@ -205,19 +205,19 @@ async function syncActionBadge() {
       await chrome.action.setBadgeText({ text: count > 9 ? "LIVE" : `${count}群` });
       await chrome.action.setBadgeBackgroundColor({ color: "#2563EB" });
       await chrome.action.setTitle({
-        title: `全能通话与拉线助手 · 正在同步共享 ${count} 个通话`
+        title: `拉线小助手 · 正在同步共享 ${count} 个通话`
       });
     } else if (audioConfig.enabled) {
       const preset = audioPresets.getPreset(audioConfig.presetId);
       await chrome.action.setBadgeText({ text: "ON" });
       await chrome.action.setBadgeBackgroundColor({ color: "#059669" });
       await chrome.action.setTitle({
-        title: `全能通话与拉线助手 · ${preset.label}已开启`
+        title: `拉线小助手 · ${preset.label}已开启`
       });
     } else {
       await chrome.action.setBadgeText({ text: "" });
       await chrome.action.setTitle({
-        title: "全能通话与拉线助手 · 待命中"
+        title: "拉线小助手 · 待命中"
       });
     }
   } catch {}
